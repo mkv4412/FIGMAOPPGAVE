@@ -10,7 +10,7 @@
     <div class="container">
         <div class="header">
             <h1>Reaction Time Benchmark</h1>
-            <p class="subtitle">Test your reaction speed with this simple benchmark tool</p>
+            <p class="subtitle">Test your reaction speed and improve your reflexes</p>
         </div>
 
         <div class="test-area" id="testArea">
@@ -19,43 +19,15 @@
                     <div class="text-center">
                         <h2>Reaction Time Test</h2>
                         <p class="round-info" id="roundInfo">Click start when ready</p>
+                        <div class="progress-dots" id="progressDots" style="display: none;"></div>
                     </div>
                     <button class="btn btn-primary" id="actionBtn">Start Test</button>
                 </div>
             </div>
         </div>
 
-        <div class="statistics" id="statistics" style="display: none;">
-            <div class="stats-header">
-                <h3>Statistics</h3>
-            </div>
-            <div class="stats-content">
-                <div class="stats-grid">
-                    <div class="stat-card">
-                        <div class="stat-value" id="averageTime">0ms</div>
-                        <div class="stat-label">Average</div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-value best" id="bestTime">0ms</div>
-                        <div class="stat-label">Best</div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-value worst" id="worstTime">0ms</div>
-                        <div class="stat-label">Worst</div>
-                    </div>
-                </div>
-                
-                <div class="individual-times">
-                    <h4>Individual Times:</h4>
-                    <div class="times-container" id="timesContainer"></div>
-                </div>
-                
-                <button class="btn btn-outline" id="resetBtn">Reset All Results</button>
-            </div>
-        </div>
-
         <div class="instructions">
-            <p>Instructions: Click start, wait for the green signal, then click as fast as possible!</p>
+            <p>Click start, wait for the green signal, then click as fast as possible!</p>
             <p>Average human reaction time is 200-300ms</p>
         </div>
     </div>
@@ -80,30 +52,24 @@
                 this.phaseContent = document.getElementById('phaseContent');
                 this.actionBtn = document.getElementById('actionBtn');
                 this.roundInfo = document.getElementById('roundInfo');
-                this.statistics = document.getElementById('statistics');
-                this.resetBtn = document.getElementById('resetBtn');
-                this.timesContainer = document.getElementById('timesContainer');
-                this.averageTime = document.getElementById('averageTime');
-                this.bestTime = document.getElementById('bestTime');
-                this.worstTime = document.getElementById('worstTime');
+                this.progressDots = document.getElementById('progressDots');
             }
             
             bindEvents() {
                 this.testArea.addEventListener('click', () => this.handleClick());
-                this.resetBtn.addEventListener('click', () => this.resetTest());
             }
             
             startTest() {
                 if (this.round >= this.maxRounds) {
                     this.reactionTimes = [];
                     this.round = 0;
-                    this.updateStatistics();
                 }
                 
                 this.setPhase('ready');
                 this.currentTime = 0;
                 
-                const delay = Math.random() * 3000 + 2000;
+                // Random delay using golden ratio: 1.618 to 4.854 seconds
+                const delay = Math.random() * (1.618 * 3000) + (1.618 * 1000);
                 
                 this.timeout = setTimeout(() => {
                     this.setPhase('stimulus');
@@ -127,7 +93,6 @@
                     this.reactionTimes.push(reactionTime);
                     this.round++;
                     this.setPhase('result');
-                    this.updateStatistics();
                 }
             }
             
@@ -137,13 +102,34 @@
                 this.updateBackground();
             }
             
+            updateProgress() {
+                if (this.round > 0) {
+                    this.progressDots.style.display = 'flex';
+                    this.progressDots.innerHTML = '';
+                    for (let i = 0; i < this.maxRounds; i++) {
+                        const dot = document.createElement('div');
+                        dot.className = `progress-dot ${i < this.round ? 'completed' : ''}`;
+                        this.progressDots.appendChild(dot);
+                    }
+                } else {
+                    this.progressDots.style.display = 'none';
+                }
+            }
+            
             updateDisplay() {
+                this.updateProgress();
+                
                 switch (this.phase) {
                     case 'waiting':
                         this.phaseContent.innerHTML = `
                             <div class="text-center">
                                 <h2>Reaction Time Test</h2>
                                 <p class="round-info">${this.round === 0 ? 'Click start when ready' : `Round ${this.round + 1} of ${this.maxRounds}`}</p>
+                                <div class="progress-dots" style="${this.round > 0 ? '' : 'display: none;'}">
+                                    ${Array.from({length: this.maxRounds}, (_, i) => 
+                                        `<div class="progress-dot ${i < this.round ? 'completed' : ''}"></div>`
+                                    ).join('')}
+                                </div>
                             </div>
                             <button class="btn btn-primary" onclick="reactionTest.startTest()">${this.round === 0 ? 'Start Test' : 'Next Round'}</button>
                         `;
@@ -153,8 +139,13 @@
                         this.phaseContent.innerHTML = `
                             <div class="text-center">
                                 <h2 class="yellow-text">Get Ready...</h2>
-                                <p class="muted-text">Click when the screen turns green</p>
-                                <p class="small-text muted-text">Don't click too early!</p>
+                                <div class="ready-instructions">
+                                    <p>Click when the screen turns green</p>
+                                    <p class="muted-text">Don't click too early!</p>
+                                </div>
+                                <div class="spinner-container">
+                                    <div class="spinner"></div>
+                                </div>
                             </div>
                         `;
                         break;
@@ -162,26 +153,30 @@
                     case 'stimulus':
                         this.phaseContent.innerHTML = `
                             <div class="text-center">
-                                <h2 class="green-text">GO!</h2>
-                                <p>Click now!</p>
+                                <h2 class="green-text pulse">GO!</h2>
+                                <p class="green-text">Click now!</p>
                             </div>
                         `;
                         break;
                         
                     case 'result':
-                        const continueBtn = this.round < this.maxRounds 
-                            ? `<button class="btn btn-primary" onclick="reactionTest.continueTest()">Continue (${this.round}/${this.maxRounds})</button>`
-                            : `<div class="result-complete">
-                                <p class="muted-text">Test Complete!</p>
-                                <button class="btn btn-primary" onclick="reactionTest.startTest()">Start New Test</button>
-                               </div>`;
-                               
+                        const emoji = this.getPerformanceEmoji(this.currentTime);
+                        const text = this.getPerformanceText(this.currentTime);
+                        
+                        if (this.round >= this.maxRounds) {
+                            // Test complete - go to results page
+                            this.goToResults();
+                            return;
+                        }
+                        
                         this.phaseContent.innerHTML = `
                             <div class="text-center">
+                                <div class="result-emoji">${emoji}</div>
                                 <h2>Reaction Time</h2>
                                 <div class="current-time green-text">${this.currentTime}ms</div>
+                                <p class="performance-text green-text">${text}</p>
                             </div>
-                            ${continueBtn}
+                            <button class="btn btn-continue" onclick="reactionTest.continueTest()">Continue (${this.round}/${this.maxRounds})</button>
                         `;
                         break;
                         
@@ -191,7 +186,7 @@
                                 <h2 class="red-text">Too Early!</h2>
                                 <p class="muted-text">Wait for the green signal before clicking</p>
                             </div>
-                            <button class="btn btn-primary" onclick="reactionTest.startTest()">Try Again</button>
+                            <button class="btn btn-warning" onclick="reactionTest.startTest()">Try Again</button>
                         `;
                         break;
                 }
@@ -219,37 +214,35 @@
                 this.setPhase('waiting');
             }
             
-            resetTest() {
-                if (this.timeout) {
-                    clearTimeout(this.timeout);
-                }
-                this.phase = 'waiting';
-                this.reactionTimes = [];
-                this.currentTime = 0;
-                this.round = 0;
-                this.updateDisplay();
-                this.updateBackground();
-                this.updateStatistics();
+            getPerformanceEmoji(time) {
+                if (time < 200) return '🚀';
+                if (time < 250) return '⚡';
+                if (time < 300) return '🎯';
+                if (time < 400) return '👍';
+                return '🤔';
             }
             
-            updateStatistics() {
-                if (this.reactionTimes.length > 0) {
-                    this.statistics.style.display = 'block';
-                    
-                    const average = Math.round(this.reactionTimes.reduce((a, b) => a + b, 0) / this.reactionTimes.length);
-                    const best = Math.min(...this.reactionTimes);
-                    const worst = Math.max(...this.reactionTimes);
-                    
-                    this.averageTime.textContent = `${average}ms`;
-                    this.bestTime.textContent = `${best}ms`;
-                    this.worstTime.textContent = `${worst}ms`;
-                    
-                    this.timesContainer.innerHTML = this.reactionTimes
-                        .map(time => `<span class="time-chip">${time}ms</span>`)
-                        .join('');
-                } else {
-                    this.statistics.style.display = 'none';
-                }
+            getPerformanceText(time) {
+                if (time < 200) return 'Superhuman!';
+                if (time < 250) return 'Lightning fast!';
+                if (time < 300) return 'Excellent!';
+                if (time < 400) return 'Good!';
+                return 'Keep practicing!';
+            }
+            
+            goToResults() {
+                // Store results in localStorage
+                const results = {
+                    times: this.reactionTimes,
+                    average: Math.round(this.reactionTimes.reduce((a, b) => a + b, 0) / this.reactionTimes.length),
+                    best: Math.min(...this.reactionTimes),
+                    worst: Math.max(...this.reactionTimes),
+                    timestamp: new Date().toISOString()
+                };
+                localStorage.setItem('reactionTestResults', JSON.stringify(results));
+                
+                // Navigate to results page
+                window.location.href = 'results.html';
             }
         }
         

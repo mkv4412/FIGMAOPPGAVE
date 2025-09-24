@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Results - Reaction Time Benchmark</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Test Complete! 🎉</h1>
+            <p class="subtitle">Your reaction time analysis is ready</p>
+        </div>
+
+        <div class="results-container" id="resultsContainer">
+            <div class="completion-message">
+                <div class="completion-emoji">🧠✨</div>
+                <h2>Neural Pathways Analyzed</h2>
+                <p class="completion-text">You've completed all 5 rounds of testing</p>
+            </div>
+
+            <div class="statistics-grid" id="statisticsGrid">
+                <!-- Statistics will be populated by JavaScript -->
+            </div>
+
+            <div class="individual-results">
+                <h3>📊 Individual Round Results</h3>
+                <div class="times-timeline" id="timesTimeline">
+                    <!-- Individual times will be populated by JavaScript -->
+                </div>
+            </div>
+
+            <div class="performance-summary" id="performanceSummary">
+                <!-- Performance summary will be populated by JavaScript -->
+            </div>
+
+            <div class="action-buttons">
+                <button class="btn btn-primary" onclick="startNewTest()">🔄 Start New Test</button>
+                <button class="btn btn-secondary" onclick="shareResults()">📤 Share Results</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ResultsPage {
+            constructor() {
+                this.results = this.loadResults();
+                if (!this.results) {
+                    // No results found, redirect to home
+                    window.location.href = 'index.html';
+                    return;
+                }
+                this.initPage();
+            }
+            
+            loadResults() {
+                const stored = localStorage.getItem('reactionTestResults');
+                return stored ? JSON.parse(stored) : null;
+            }
+            
+            initPage() {
+                this.populateStatistics();
+                this.populateTimeline();
+                this.populatePerformanceSummary();
+            }
+            
+            populateStatistics() {
+                const grid = document.getElementById('statisticsGrid');
+                grid.innerHTML = `
+                    <div class="stat-card stat-average">
+                        <div class="stat-value">${this.results.average}ms</div>
+                        <div class="stat-label">Average Response</div>
+                        <div class="stat-description">📊 Mean reaction time</div>
+                    </div>
+                    
+                    <div class="stat-card stat-best">
+                        <div class="stat-value">${this.results.best}ms</div>
+                        <div class="stat-label">Peak Performance</div>
+                        <div class="stat-description">⚡ Fastest response</div>
+                    </div>
+                    
+                    <div class="stat-card stat-worst">
+                        <div class="stat-value">${this.results.worst}ms</div>
+                        <div class="stat-label">Slowest Response</div>
+                        <div class="stat-description">🎯 Room for improvement</div>
+                    </div>
+                `;
+            }
+            
+            populateTimeline() {
+                const timeline = document.getElementById('timesTimeline');
+                timeline.innerHTML = this.results.times.map((time, index) => {
+                    let chipClass = 'time-chip';
+                    if (time === this.results.best) chipClass += ' best';
+                    else if (time === this.results.worst) chipClass += ' worst';
+                    
+                    return `<div class="${chipClass}" data-round="${index + 1}">${time}ms</div>`;
+                }).join('');
+            }
+            
+            populatePerformanceSummary() {
+                const summary = document.getElementById('performanceSummary');
+                const rating = this.getOverallRating();
+                const improvement = this.getImprovementTips();
+                
+                summary.innerHTML = `
+                    <div class="performance-card">
+                        <div class="performance-rating">
+                            <div class="rating-emoji">${rating.emoji}</div>
+                            <h3>${rating.title}</h3>
+                            <p class="rating-description">${rating.description}</p>
+                        </div>
+                        
+                        <div class="improvement-tips">
+                            <h4>💡 Tips for Improvement</h4>
+                            <ul>
+                                ${improvement.map(tip => `<li>${tip}</li>`).join('')}
+                            </ul>
+                        </div>
+                        
+                        <div class="benchmark-comparison">
+                            <h4>📈 How You Compare</h4>
+                            <div class="comparison-bars">
+                                <div class="comparison-item">
+                                    <span>Elite Athletes (150-200ms)</span>
+                                    <div class="bar-container">
+                                        <div class="bar elite" style="width: ${Math.min(100, (200/this.results.average) * 100)}%"></div>
+                                    </div>
+                                </div>
+                                <div class="comparison-item">
+                                    <span>Your Average (${this.results.average}ms)</span>
+                                    <div class="bar-container">
+                                        <div class="bar yours" style="width: 100%"></div>
+                                    </div>
+                                </div>
+                                <div class="comparison-item">
+                                    <span>General Population (250-350ms)</span>
+                                    <div class="bar-container">
+                                        <div class="bar general" style="width: ${Math.min(100, (300/this.results.average) * 100)}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            getOverallRating() {
+                const avg = this.results.average;
+                if (avg < 200) return {
+                    emoji: '🚀',
+                    title: 'Superhuman Reflexes',
+                    description: 'Your reaction time is exceptionally fast, rivaling elite athletes and gamers!'
+                };
+                if (avg < 250) return {
+                    emoji: '⚡',
+                    title: 'Lightning Fast',
+                    description: 'Outstanding reaction time! You respond faster than most people.'
+                };
+                if (avg < 300) return {
+                    emoji: '🎯',
+                    title: 'Excellent Response',
+                    description: 'Great reaction time! You\'re well above average.'
+                };
+                if (avg < 400) return {
+                    emoji: '👍',
+                    title: 'Good Performance',
+                    description: 'Solid reaction time. With practice, you can improve even more.'
+                };
+                return {
+                    emoji: '🤔',
+                    title: 'Room for Growth',
+                    description: 'There\'s potential to improve your reaction time with focused practice.'
+                };
+            }
+            
+            getImprovementTips() {
+                const tips = [
+                    'Practice regularly - consistency is key to improving reaction time',
+                    'Stay focused and minimize distractions during testing',
+                    'Get adequate sleep - fatigue significantly impacts reaction speed',
+                    'Try gaming or sports that require quick reflexes',
+                    'Consider the golden ratio timing: be patient but ready to react'
+                ];
+                
+                // Return 3 random tips
+                return tips.sort(() => 0.5 - Math.random()).slice(0, 3);
+            }
+        }
+        
+        function startNewTest() {
+            localStorage.removeItem('reactionTestResults');
+            window.location.href = 'index.html';
+        }
+        
+        function shareResults() {
+            const results = JSON.parse(localStorage.getItem('reactionTestResults'));
+            const text = `I just completed a reaction time test! 🎯\n\nResults:\n⚡ Average: ${results.average}ms\n🚀 Best: ${results.best}ms\n📊 All times: ${results.times.join('ms, ')}ms\n\nTry it yourself at: ${window.location.origin}`;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'My Reaction Time Results',
+                    text: text
+                });
+            } else {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert('Results copied to clipboard!');
+                });
+            }
+        }
+        
+        // Initialize results page
+        const resultsPage = new ResultsPage();
+    </script>
+</body>
+</html>
