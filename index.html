@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reaction Time Benchmark</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Reaction Time Benchmark</h1>
+            <p class="subtitle">Test your reaction speed with this simple benchmark tool</p>
+        </div>
+
+        <div class="test-area" id="testArea">
+            <div class="test-content" id="testContent">
+                <div class="phase-content" id="phaseContent">
+                    <div class="text-center">
+                        <h2>Reaction Time Test</h2>
+                        <p class="round-info" id="roundInfo">Click start when ready</p>
+                    </div>
+                    <button class="btn btn-primary" id="actionBtn">Start Test</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="statistics" id="statistics" style="display: none;">
+            <div class="stats-header">
+                <h3>Statistics</h3>
+            </div>
+            <div class="stats-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="averageTime">0ms</div>
+                        <div class="stat-label">Average</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value best" id="bestTime">0ms</div>
+                        <div class="stat-label">Best</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value worst" id="worstTime">0ms</div>
+                        <div class="stat-label">Worst</div>
+                    </div>
+                </div>
+                
+                <div class="individual-times">
+                    <h4>Individual Times:</h4>
+                    <div class="times-container" id="timesContainer"></div>
+                </div>
+                
+                <button class="btn btn-outline" id="resetBtn">Reset All Results</button>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <p>Instructions: Click start, wait for the green signal, then click as fast as possible!</p>
+            <p>Average human reaction time is 200-300ms</p>
+        </div>
+    </div>
+
+    <script>
+        class ReactionTest {
+            constructor() {
+                this.phase = 'waiting';
+                this.reactionTimes = [];
+                this.currentTime = 0;
+                this.round = 0;
+                this.maxRounds = 5;
+                this.startTime = 0;
+                this.timeout = null;
+                
+                this.initElements();
+                this.bindEvents();
+            }
+            
+            initElements() {
+                this.testArea = document.getElementById('testArea');
+                this.phaseContent = document.getElementById('phaseContent');
+                this.actionBtn = document.getElementById('actionBtn');
+                this.roundInfo = document.getElementById('roundInfo');
+                this.statistics = document.getElementById('statistics');
+                this.resetBtn = document.getElementById('resetBtn');
+                this.timesContainer = document.getElementById('timesContainer');
+                this.averageTime = document.getElementById('averageTime');
+                this.bestTime = document.getElementById('bestTime');
+                this.worstTime = document.getElementById('worstTime');
+            }
+            
+            bindEvents() {
+                this.testArea.addEventListener('click', () => this.handleClick());
+                this.resetBtn.addEventListener('click', () => this.resetTest());
+            }
+            
+            startTest() {
+                if (this.round >= this.maxRounds) {
+                    this.reactionTimes = [];
+                    this.round = 0;
+                    this.updateStatistics();
+                }
+                
+                this.setPhase('ready');
+                this.currentTime = 0;
+                
+                const delay = Math.random() * 3000 + 2000;
+                
+                this.timeout = setTimeout(() => {
+                    this.setPhase('stimulus');
+                    this.startTime = performance.now();
+                }, delay);
+            }
+            
+            handleClick() {
+                if (this.phase === 'ready') {
+                    if (this.timeout) {
+                        clearTimeout(this.timeout);
+                    }
+                    this.setPhase('tooEarly');
+                    return;
+                }
+                
+                if (this.phase === 'stimulus') {
+                    const endTime = performance.now();
+                    const reactionTime = Math.round(endTime - this.startTime);
+                    this.currentTime = reactionTime;
+                    this.reactionTimes.push(reactionTime);
+                    this.round++;
+                    this.setPhase('result');
+                    this.updateStatistics();
+                }
+            }
+            
+            setPhase(newPhase) {
+                this.phase = newPhase;
+                this.updateDisplay();
+                this.updateBackground();
+            }
+            
+            updateDisplay() {
+                switch (this.phase) {
+                    case 'waiting':
+                        this.phaseContent.innerHTML = `
+                            <div class="text-center">
+                                <h2>Reaction Time Test</h2>
+                                <p class="round-info">${this.round === 0 ? 'Click start when ready' : `Round ${this.round + 1} of ${this.maxRounds}`}</p>
+                            </div>
+                            <button class="btn btn-primary" onclick="reactionTest.startTest()">${this.round === 0 ? 'Start Test' : 'Next Round'}</button>
+                        `;
+                        break;
+                        
+                    case 'ready':
+                        this.phaseContent.innerHTML = `
+                            <div class="text-center">
+                                <h2 class="yellow-text">Get Ready...</h2>
+                                <p class="muted-text">Click when the screen turns green</p>
+                                <p class="small-text muted-text">Don't click too early!</p>
+                            </div>
+                        `;
+                        break;
+                        
+                    case 'stimulus':
+                        this.phaseContent.innerHTML = `
+                            <div class="text-center">
+                                <h2 class="green-text">GO!</h2>
+                                <p>Click now!</p>
+                            </div>
+                        `;
+                        break;
+                        
+                    case 'result':
+                        const continueBtn = this.round < this.maxRounds 
+                            ? `<button class="btn btn-primary" onclick="reactionTest.continueTest()">Continue (${this.round}/${this.maxRounds})</button>`
+                            : `<div class="result-complete">
+                                <p class="muted-text">Test Complete!</p>
+                                <button class="btn btn-primary" onclick="reactionTest.startTest()">Start New Test</button>
+                               </div>`;
+                               
+                        this.phaseContent.innerHTML = `
+                            <div class="text-center">
+                                <h2>Reaction Time</h2>
+                                <div class="current-time green-text">${this.currentTime}ms</div>
+                            </div>
+                            ${continueBtn}
+                        `;
+                        break;
+                        
+                    case 'tooEarly':
+                        this.phaseContent.innerHTML = `
+                            <div class="text-center">
+                                <h2 class="red-text">Too Early!</h2>
+                                <p class="muted-text">Wait for the green signal before clicking</p>
+                            </div>
+                            <button class="btn btn-primary" onclick="reactionTest.startTest()">Try Again</button>
+                        `;
+                        break;
+                }
+            }
+            
+            updateBackground() {
+                this.testArea.className = 'test-area';
+                switch (this.phase) {
+                    case 'ready':
+                        this.testArea.classList.add('phase-ready');
+                        break;
+                    case 'stimulus':
+                        this.testArea.classList.add('phase-stimulus');
+                        break;
+                    case 'tooEarly':
+                        this.testArea.classList.add('phase-too-early');
+                        break;
+                    case 'result':
+                        this.testArea.classList.add('phase-result');
+                        break;
+                }
+            }
+            
+            continueTest() {
+                this.setPhase('waiting');
+            }
+            
+            resetTest() {
+                if (this.timeout) {
+                    clearTimeout(this.timeout);
+                }
+                this.phase = 'waiting';
+                this.reactionTimes = [];
+                this.currentTime = 0;
+                this.round = 0;
+                this.updateDisplay();
+                this.updateBackground();
+                this.updateStatistics();
+            }
+            
+            updateStatistics() {
+                if (this.reactionTimes.length > 0) {
+                    this.statistics.style.display = 'block';
+                    
+                    const average = Math.round(this.reactionTimes.reduce((a, b) => a + b, 0) / this.reactionTimes.length);
+                    const best = Math.min(...this.reactionTimes);
+                    const worst = Math.max(...this.reactionTimes);
+                    
+                    this.averageTime.textContent = `${average}ms`;
+                    this.bestTime.textContent = `${best}ms`;
+                    this.worstTime.textContent = `${worst}ms`;
+                    
+                    this.timesContainer.innerHTML = this.reactionTimes
+                        .map(time => `<span class="time-chip">${time}ms</span>`)
+                        .join('');
+                } else {
+                    this.statistics.style.display = 'none';
+                }
+            }
+        }
+        
+        const reactionTest = new ReactionTest();
+    </script>
+</body>
+</html>
